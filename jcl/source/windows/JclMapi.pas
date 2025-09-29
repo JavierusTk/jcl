@@ -584,7 +584,8 @@ const
 var
   DefaultValue, ClientKey: string;
   SL: TStringList;
-  I: Integer;
+  I, J: Integer;
+  MapiHandle: THandle;
 
   function CheckPeImageTarget(const ClientPath: string): Boolean;
   var
@@ -695,18 +696,18 @@ begin
     if FSimpleMapiInstalled and not FAnyClientInstalled then
     begin
       // Try to verify MAPI32.dll is actually present and loadable
-      I := LoadLibraryEx(PChar(MapiDll), 0, DONT_RESOLVE_DLL_REFERENCES);
-      if I <> 0 then
+      MapiHandle := LoadLibraryEx(PChar(MapiDll), 0, DONT_RESOLVE_DLL_REFERENCES);
+      if MapiHandle <> 0 then
       begin
         // Check if it has the required exports
         FAnyClientInstalled := True; // Assume true, will set false if exports missing
-        for DefaultValue := Low(MapiExportNames) to High(MapiExportNames) do
-          if GetProcAddress(I, PChar(MapiExportNames[DefaultValue])) = nil then
+        for J := Low(MapiExportNames) to High(MapiExportNames) do
+          if GetProcAddress(MapiHandle, PChar(MapiExportNames[J])) = nil then
           begin
             FAnyClientInstalled := False;
             Break;
           end;
-        FreeLibrary(I);
+        FreeLibrary(MapiHandle);
       end;
     end;
     if RegKeyExists(HKEY_CURRENT_USER, ProfilesRegKey) then
